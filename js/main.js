@@ -106,7 +106,7 @@ document.addEventListener("click", e => {
     case "fmbuy": firmBuy(id, bigSize("FM" + id, FIRM_MIN)); break;
     case "fmsell": { const had = firmState(id).units; firmSell(id); if (had && !firmState(id).units) roomGive("firm:" + id, 1); break; }
     case "ldeal": { const d = listingOf(id); if (d) investListing(id, bigSize("LIST" + id, d.min)); break; }
-    case "aucbid": { const au = auctionNow(), x = +b.dataset.amt; if (au && aucBid(au, x)) { const st = aucStanding(au); aucHold(au, st); toast(st.lead.who === "me" ? "You have the top bid: " + money(x) + ". It's held from your cash until the auction closes." : "Outside investors raised to " + money(st.lead.amt) + "."); } break; }
+    case "aucbid": { const au = auctionNow(), x = +b.dataset.amt; if (au && aucBid(au, x)) { const st = aucStanding(au); aucHold(au, st); toast(st.lead.who === "me" ? "You have the top bid: " + money(x) + ". It's held from your pocket cash until the auction closes." : "Outside investors raised to " + money(st.lead.amt) + "."); } break; }
     case "tab": goTab(b.dataset.g); return;
     case "sub": goTab(b.dataset.g, b.dataset.o); return;
     case "pause": togglePause(); return;

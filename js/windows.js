@@ -24,7 +24,7 @@ function toast(msg) { const el = $("toast"); el.textContent = tidy(msg); el.hidd
 // =====================================================================
 const INTRO = [
   [() => `<div class="box pair"><span>You</span><b>${money(START_CASH)}</b><span>Robo</span><b>${money(START_CASH)}</b></div>`,
-    `You and Robo each start with ${money(START_CASH)}, and a paycheck adds ${money(START_PAY)} every 6 months. Cash earns nothing until you invest it.`],
+    `You and Robo each start with ${money(START_CASH)}, and every 6 months a paycheck adds ${money(START_PAY)} to your pocket cash. It earns nothing until you invest it.`],
   [() => `<div class="box"><div class="ruler">${Array.from({ length: 40 }, (_, k) => `<i class="${k < 17 ? "on" : k === 17 ? "cur" : ""}" style="--f:60%"></i>`).join("")}</div><div class="d-y">Year 18</div></div>`,
     "The game is 40 years long, one mark for each. A year takes about a minute, and you can pause whenever you like."],
   [() => `<div class="box list">${OPPS.filter(o => !o.bonus).slice(0, 4).map(o => `<span>Year ${gameYear(o.at)}</span><b>${o.name}</b>`).join("")}</div>`,
@@ -100,10 +100,10 @@ function eventLayer(e) {
   const tag = e.tag || (e.kind === "bill" ? "Life event" : e.kind === "gain" ? "Good news" : "Heads up");
   let mid = "";
   const can = G.cash >= e.amount;
-  if (e.kind === "bill") mid = `<div class="due"><span class="amt">${m2(e.amount)}</span><span>${can ? "You have" : "You only have"} ${m2(G.cash)} in cash</span></div>
+  if (e.kind === "bill") mid = `<div class="due"><span class="amt">${m2(e.amount)}</span><span>${can ? "You have" : "You only have"} ${m2(G.cash)} in pocket cash</span></div>
       <div class="btns">${can ? `<button class="btn" data-a="evlater">pay it later</button><button class="btn" data-a="evpay" data-focus>pay it now</button>` : `<button class="btn" data-a="evpay" disabled>pay it now</button><button class="btn" data-a="evlater" data-focus>sell something first</button>`}</div>
-      <p class="note">${can && e.title !== "Storm Damage" ? "Robo paid the same bill from its index fund. " : ""}If you wait, it comes out of your cash when the month turns, and out of your investments if that runs short.</p>`;
-  else if (e.kind === "gain") mid = `<div class="due"><span class="amt">${m2(e.amount)}</span><span>goes to your cash</span></div><div class="btns"><button class="btn dark" data-a="evok">take it</button></div>`;
+      <p class="note">${can && e.title !== "Storm Damage" ? "Robo paid the same bill from its index fund. " : ""}If you wait, it comes out of your pocket cash when the month turns, and out of your investments if that runs short.</p>`;
+  else if (e.kind === "gain") mid = `<div class="due"><span class="amt">${m2(e.amount)}</span><span>goes to your pocket cash</span></div><div class="btns"><button class="btn dark" data-a="evok">take it</button></div>`;
   else mid = `<div class="btns"><button class="btn dark" data-a="evok">okay</button></div>`;
   return `<div class="lay evl" role="dialog" aria-modal="true" aria-labelledby="evh"><div class="ev"><div class="tag">${tag}</div><h2 id="evh">${esc(e.title)}</h2><p>${esc(e.text)}</p>${mid}</div></div>`;
 }
@@ -166,9 +166,9 @@ function betPanel(id) {
   return `<h3 class="end-h" id="asBet">Bet on the price</h3><p class="end-sub">It moves ${BET_X} times as fast as the price, and you can't lose more than you bet. The fee is 1% for each month, taken when you bet.</p>
     ${mine.map(([b, k]) => `<div class="ln"><span>${money(b.cost)} that it ${b.dir > 0 ? "rises" : "falls"}, ${yrMo(b.end - G.t)} left: now worth ${money(betValue(b))}</span><button class="btn" data-a="betout" data-k="${k}">cash out</button></div>`).join("")}
     <div class="qty" role="group" aria-label="How long" ${mine.length ? 'style="margin-top:12px"' : ""}>${BET_TERMS.map((n, k) => `<button data-a="qty" data-key="BETT" data-k="${k}" aria-pressed="${n === term}">${n} months</button>`).join("")}</div>
-    ${sizeRow("BETA", "How much of your cash to bet")}
+    ${sizeRow("BETA", "How much of your pocket cash to bet")}
     <table class="as-t" style="margin:4px 0 12px"><tr><th>In ${term} months</th><th>Bet on a rise</th><th>Bet on a fall</th></tr>${[["Price up 10%", 0.1], ["No change", 0], ["Price down 10%", -0.1]].map(([l, mv]) => `<tr><td>${l}</td><td>${back(1, mv)}</td><td>${back(-1, mv)}</td></tr>`).join("")}<tr><td>Wiped out at</td><td>$${price(p * (1 - 1 / BET_X))}</td><td>$${price(p * (1 + 1 / BET_X))}</td></tr></table>
-    <div class="btns">${amtBtn("Bet it falls", amt, `data-a="bet" data-id="${id}" data-dir="-1" ${ok ? "" : "disabled"}`)}${amtBtn("Bet it rises", amt, `data-a="bet" data-id="${id}" data-dir="1" ${ok ? "" : "disabled"}`)}</div>${ok ? "" : `<p class="note" style="margin-top:8px">You have ${money(G.cash)} of cash.</p>`}`;
+    <div class="btns">${amtBtn("Bet it falls", amt, `data-a="bet" data-id="${id}" data-dir="-1" ${ok ? "" : "disabled"}`)}${amtBtn("Bet it rises", amt, `data-a="bet" data-id="${id}" data-dir="1" ${ok ? "" : "disabled"}`)}</div>${ok ? "" : `<p class="note" style="margin-top:8px">You have ${money(G.cash)} of pocket cash.</p>`}`;
 }
 // the prices that push on this one, and the ones it pushes on, with their real moves
 function pushList(id) {
@@ -211,7 +211,7 @@ const signed = v => (v >= 0 ? "+" : "") + money(v);
 // the whole game on a log scale, where equal steps up are equal percentage gains, so the early crashes still show
 const RECESSION_NAMES = ["Dot-com", "2008", "Covid"];
 function endScale() {
-  const h = G.hist, n = h[h.length - 1].t, v = h.flatMap(x => [x.you, x.robo]).filter(x => x > 500);
+  const h = G.hist, n = h[h.length - 1].t, v = h.flatMap(x => [x.you, x.robo]).concat(...rivals().map(r => r.h.slice(0, r.to + 1))).filter(x => x > 500);
   const lo = Math.log10(Math.min(...v) * 0.8), hi = Math.log10(Math.max(...v) * 2);
   return { n, lo, hi, x: t => t / n * 100, y: a => 100 - (Math.log10(Math.max(a, 10 ** lo)) - lo) / (hi - lo) * 100 };
 }
@@ -220,23 +220,25 @@ function endChart() {
   const ticks = []; for (let e = Math.ceil(z.lo); e <= z.hi; e += z.hi - z.lo > 6 ? 2 : 1) ticks.push(e);
   const years = []; for (let y = 2000; y <= 2050; y += 10) { const t = idxOf(y + "-01") - G.start; if (t > z.n * 0.03 && t < z.n * 0.97) years.push([y, t]); }
   const bands = RECESSIONS.map(([a, b], j) => [idxOf(a) - G.start, idxOf(b) - G.start, RECESSION_NAMES[j]]).filter(([a]) => a >= 0), est = REAL_END - G.start;
-  const five = h.filter(p => p.t % 60 === 0 && p.t > 0 || p === last);
-  return `<div class="ec-k"><span><i></i>You<b id="ecYou"></b></span><span><i class="r"></i>Robo<b id="ecRobo"></b></span><time id="ecWhen"></time></div>
-    <div class="ec"><div class="ec-plot" tabindex="0" role="img" aria-label="Net worth over ${gameLen() / 12} years. You finished with ${money(last.you)} and Robo with ${money(last.robo)}. Use the left and right arrow keys to read each year.">
+  const five = h.filter(p => p.t % 60 === 0 && p.t > 0 || p === last), others = rivals(), bot = G.room ? "S&amp;P 500" : "Robo";
+  const path = r => { let s = ""; for (let t = r.from; t <= r.to; t++) if (r.h[t] != null) s += (s ? "L" : "M") + z.x(t).toFixed(2) + " " + z.y(r.h[t]).toFixed(2); return s; };
+  return `<div class="ec-k"><span><i></i>You<b id="ecYou"></b></span><span><i class="r"></i>${bot}<b id="ecRobo"></b></span>${others.map(r => `<span><i class="${hue(r.k)}"></i>${esc(r.name)}<b data-r="${r.k}"></b></span>`).join("")}<time id="ecWhen"></time></div>
+    <div class="ec"><div class="ec-plot" tabindex="0" role="img" aria-label="Net worth over ${gameLen() / 12} years. You finished with ${money(last.you)}${others.map(r => `, ${esc(r.name)} with ${money(r.h[r.to])}`).join("")} and ${bot} with ${money(last.robo)}. Use the left and right arrow keys to read each year.">
       ${est < z.n ? `<div class="ec-est" style="left:${z.x(est)}%;right:0"><span>Estimated</span></div>` : ""}
       ${bands.map(([a, b, name], j) => `<div class="ec-band${j % 2 ? " low" : ""}" style="left:${z.x(a)}%;width:${Math.max(0.6, z.x(b - a))}%"><span>${name}</span></div>`).join("")}
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ec-g" d="${ticks.map(e => `M0 ${z.y(10 ** e).toFixed(2)}H100`).join("")}M0 100H100"/><path class="ec-r" d="${line("robo")}"/><path class="ec-u" d="${line("you")}"/></svg>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ec-g" d="${ticks.map(e => `M0 ${z.y(10 ** e).toFixed(2)}H100`).join("")}M0 100H100"/><path class="ec-r" d="${line("robo")}"/>${others.map(r => `<path class="ec-p ${hue(r.k)}" d="${path(r)}"/>`).join("")}<path class="ec-u" d="${line("you")}"/></svg>
       ${ticks.map(e => `<span class="ec-y" style="top:${z.y(10 ** e)}%">${10 ** e >= 1e9 ? "$" + 10 ** (e - 9) + "B" : 10 ** e >= 1e6 ? "$" + 10 ** (e - 6) + "M" : "$" + 10 ** (e - 3) + "k"}</span>`).join("")}
       ${years.map(([y, t]) => `<span class="ec-x" style="left:${z.x(t)}%">${y}</span>`).join("")}
       <div class="ec-cross" hidden></div><div class="ec-dot r" hidden></div><div class="ec-dot" hidden></div></div></div>
     <p class="note" style="margin:0">Each line is 10 times the one below it. Shaded strips are recessions.</p>
-    <details><summary>See the numbers every 5 years</summary><table class="ec-t"><tr><th>Date</th><th>You</th><th>Robo</th></tr>${five.map(p => `<tr><td>${fmtDate(G.start + p.t)}</td><td>${money(p.you)}</td><td>${money(p.robo)}</td></tr>`).join("")}</table></details>`;
+    <details><summary>See the numbers every 5 years</summary><div class="ec-w"><table class="ec-t"><tr><th>Date</th><th>You</th><th>${bot}</th>${others.map(r => `<th>${esc(r.name)}</th>`).join("")}</tr>${five.map(p => `<tr><td>${fmtDate(G.start + p.t)}</td><td>${money(p.you)}</td><td>${money(p.robo)}</td>${others.map(r => { const v = rivalAt(r, p.t); return `<td>${v == null ? "–" : money(v)}</td>`; }).join("")}</tr>`).join("")}</table></div></details>`;
 }
 // read one month off the chart into the legend above it; no month means the final one
 function endProbe(t) {
   const p = document.querySelector("#layer .ec-plot:not(.as-plot)"); if (!p) return;
   const k = t == null ? G.hist.length - 1 : Math.max(0, Math.min(G.hist.length - 1, Math.round(t))), h = G.hist[k], z = endScale(), i = G.start + h.t;
   p.dataset.t = k; $("ecYou").textContent = money(h.you); $("ecRobo").textContent = money(h.robo);
+  for (const r of rivals()) { const b = document.querySelector(`#layer .ec-k [data-r="${r.k}"]`), v = rivalAt(r, t == null ? r.to : h.t); if (b) b.textContent = v == null ? "–" : money(v); }
   $("ecWhen").textContent = fmtDate(i) + " · year " + gameYear(h.t) + (isEstimate(i) ? ", estimated" : "");
   const [cross, dr, du] = p.querySelectorAll(".ec-cross, .ec-dot");
   for (const [el, v] of [[cross, null], [dr, h.robo], [du, h.you]]) { el.hidden = t == null; el.style.left = z.x(h.t) + "%"; if (v != null) el.style.top = z.y(v) + "%"; }
@@ -250,7 +252,7 @@ function endDecisions() {
   const h = G.hist[G.hist.length - 1], gap = h.you - h.robo;
   const rows = Object.keys(G.vs).map(k => ({ name: keyName(k), edge: edgeOf(k), sub: (realName(k) ? "really " + realName(k) + ", " : "") + "first " + (k === "MARGIN" ? "borrowed" : "bought") + " " + fmtDate(G.start + G.vs[k].t0) }));
   const cash = gap - sumOf(rows, r => r.edge);
-  rows.push({ name: "Cash", edge: cash, sub: cash < 0 ? "money that sat uninvested while Robo's was growing" : "money you kept out of the market" });
+  rows.push({ name: "Pocket cash", edge: cash, sub: cash < 0 ? "money that sat uninvested while Robo's was growing" : "money you kept out of the market" });
   const small = 0.005 * Math.max(h.you, h.robo), best = rows.filter(r => r.edge >= small).sort((a, b) => b.edge - a.edge).slice(0, 3), worst = rows.filter(r => r.edge <= -small).sort((a, b) => a.edge - b.edge).slice(0, 3);
   const top = Math.max(1, ...best.concat(worst).map(r => Math.abs(r.edge))), rest = gap - sumOf(best.concat(worst), r => r.edge);
   const row = r => `<div class="dec"><div><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></div><div class="bar-t"><i class="${r.edge < 0 ? "dn" : ""}" style="width:${Math.abs(r.edge) / top * 100}%"></i></div><span>${signed(r.edge)}</span></div>`;
@@ -288,7 +290,7 @@ function endLayer() {
   return `<div class="lay" role="dialog" aria-modal="true" aria-labelledby="endH"><div class="ev endev"><div class="tag">Your ${gameLen() / 12} years: ${fmtDate(G.start)} to ${fmtDate(I())}</div>
     <h2 id="endH" tabindex="-1">${won ? "You Beat Robo" : "Robo Wins This Time"}</h2>
     <p>You finished with ${money(h.you)}, ${money(Math.abs(h.you - h.robo))} ${won ? "more" : "less"} than Robo. ${won ? "Few people beat an index fund for this long." : "Most professional fund managers lose to an index fund too."}</p>
-    ${endChart()}
+    <div id="endChart">${endChart()}</div>
     <div class="endgrid" style="margin-top:18px"><div><label>You put in</label><b>${money(G.contributed)}</b></div><div><label>In ${fmtDate(G.start).slice(4)} dollars</label><b>${money(h.real)}</b></div><div><label>Worst drop${dd < 0 ? ", " + fmtDate(G.start + low) : ""}</label><b>${dd < 0 ? pct(dd, 0) : "none"}</b></div><div><label>Goals</label><b>${Object.keys(G.ach).length} / ${ACH.length}</b></div></div>
     ${endDecisions()}
     ${endNames()}
@@ -322,8 +324,11 @@ function renderLayer() {
   else if (m && m.kind === "break") { html = breakLayer(); key = "break" + G.t; }
   else if (G.events.length) { html = eventLayer(G.events[0]); key = "ev" + (G.events[0].t != null ? G.events[0].t : G.t) + G.events.length; }
   const el = $("layer");
-  // other players' scores keep coming in after a room's game ends: only the standings change, so the page stays where you're reading
-  if (key !== ui.layerKey && key.startsWith("end") && (ui.layerKey || "").startsWith("end") && $("endBoard")) { $("endBoard").innerHTML = endBoard(); ui.layerKey = key; }
+  // other players' scores keep coming in after a room's game ends: only the standings and the chart change, so the page stays where you're reading
+  if (key !== ui.layerKey && key.startsWith("end") && (ui.layerKey || "").startsWith("end") && $("endBoard")) {
+    $("endBoard").innerHTML = endBoard(); ui.layerKey = key;
+    const d = $("endChart").querySelector("details"), open = d && d.open; patch($("endChart"), endChart()); if (open) $("endChart").querySelector("details").open = true; endProbe();
+  }
   else if (key !== ui.layerKey) {
     const old = el.firstElementChild;
     if (old && !html) leave(old);

@@ -42,50 +42,79 @@ function perfPts(key, now) {
   const h = G.hist, p = []; for (let k = 0; k < now.t - 0.02; k++) p.push([perfX(k, now), perfY(h[k][key], now)]);
   p.push([perfX(now.t, now), perfY(now[key], now)]); return p;
 }
+// a friend's line: real reports only, and smooth while there are few enough months to see the corners
+function rivalPath(r, end, now) {
+  const p = [], step = G.rivals.length > 8 && now.t > 120 ? 3 : 1; end = Math.min(end, r.to);
+  for (let k = r.from; k < end; k += step) if (r.h[k] != null) p.push([perfX(k, now), perfY(r.h[k], now)]);
+  const v = rivalAt(r, end); if (v != null) p.push([perfX(end, now), perfY(v, now)]);
+  return now.t < 60 ? smoothPath(p) : p.map((q, k) => (k ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join("");
+}
 function renderPerf() {
-  const box = $("raceArt"), h = G.hist, last = h.length - 1; if (last < 0) { box.innerHTML = ""; perf = null; return; }
-  if (!box.firstElementChild) {
-    box.innerHTML = `<div class="pc-h"><span id="pcT"></span><span class="pc-k"><i></i>You<b id="pcY"></b><i class="r"></i>Robo<b id="pcR"></b></span></div>
-    <svg class="pc" viewBox="0 0 ${PERF.W} ${PERF.H}" role="img"><defs><linearGradient id="pcFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4a46c" stop-opacity=".32"/><stop offset="1" stop-color="#c4a46c" stop-opacity="0"/></linearGradient></defs>
-      <path class="pc-grid" d="M0 ${PERF.H - .5}H${PERF.W}"/><path class="pc-a"/><path class="pc-r"/><path class="pc-y"/><line class="pc-cross" y1="0" y2="${PERF.H}"/><circle class="pc-halo" r="7"/><circle class="pc-dot r" r="3"/><circle class="pc-dot" r="3.2"/></svg>
+  const box = $("raceArt"), h = G.hist, last = h.length - 1, others = rivals(); if (perf && last < 0) cancelAnimationFrame(perf.raf); if (last < 0) { box.innerHTML = ""; perf = null; return; }
+  const tall = !G.room ? 96 : phone() || innerHeight > 860 ? 150 : innerHeight > 740 ? 112 : 96, kind = tall + (G.room ? "room" : "");   // more lines need more room
+  if (box.dataset.kind !== kind || !box.firstElementChild) {
+    PERF.H = tall; box.dataset.kind = kind;
+    box.innerHTML = `<div class="pc-h"><span id="pcT"></span><span class="pc-k"><i id="pcI"></i><span id="pcN">You</span><b id="pcY"></b><i class="r"></i><span id="pcS"></span><b id="pcR"></b></span></div>
+    <svg class="pc" style="--h:${PERF.H}" viewBox="0 0 ${PERF.W} ${PERF.H}" role="img"><defs><linearGradient id="pcFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4a46c" stop-opacity=".32"/><stop offset="1" stop-color="#c4a46c" stop-opacity="0"/></linearGradient></defs>
+      <path class="pc-grid" d="M0 ${PERF.H - .5}H${PERF.W}"/><path class="pc-a"/><path class="pc-r"/><g class="pc-o"></g><path class="pc-y"/><line class="pc-cross" y1="0" y2="${PERF.H}"/><circle class="pc-halo" r="7"/><circle class="pc-dot r" r="3"/><circle class="pc-dot me" r="3.2"/></svg>
     <div class="pc-x"><span>Year 1</span><span id="pcE"></span></div>`;
-    perf = null;
+    if (perf) cancelAnimationFrame(perf.raf); perf = null;
   }
-  const to = { t: last, you: h[last].you, robo: h[last].robo, hi: Math.max(1, ...h.map(x => Math.max(x.you, x.robo))) * 1.06 };
-  box.querySelector(".pc").setAttribute("aria-label", `Net worth since the game started: you have ${money(to.you)} and Robo has ${money(to.robo)}`);
+  const g = box.querySelector(".pc-o"), ids = others.map(r => r.k).join();
+  if (g.dataset.ids !== ids) { g.dataset.ids = ids; g.innerHTML = others.map(r => `<path class="pc-p ${hue(r.k)}" data-who="${r.k}"/>`).join(""); }
+  const to = { t: last, you: h[last].you, robo: h[last].robo, hi: Math.max(1, ...h.map(x => Math.max(x.you, x.robo)), ...others.map(r => Math.max(...r.h.slice(0, r.to + 1)))) * 1.06 };
+  for (const r of others) to["r" + r.k] = r.to;
+  box.querySelector(".pc").setAttribute("aria-label", `Net worth since the game started: you have ${money(to.you)}${others.map(r => `, ${r.name} has ${money(r.h[r.to])}`).join("")} and ${G.room ? "the S&P 500" : "Robo"} has ${money(to.robo)}`);
   const glide = perf && perf.hist === h && last >= perf.to.t && last - perf.to.t <= 2 && !reduceMotion();
-  if (glide && perf.to.t === to.t && perf.to.you === to.you && perf.to.robo === to.robo) return;
-  if (perf) cancelAnimationFrame(perf.raf);
-  if (!glide) { perf = { hist: h, to, now: to, at: null }; paintPerf(); return; }
-  const from = perf.now, t0 = performance.now(); perf.to = to;
-  const frame = ts => {
-    const k = Math.max(0, Math.min(1, (ts - t0) / 1100)), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2, now = {};
-    for (const x in to) now[x] = from[x] + (to[x] - from[x]) * e;
-    perf.now = k < 1 ? now : to; paintPerf(); if (k < 1) perf.raf = requestAnimationFrame(frame);
-  };
-  perf.raf = requestAnimationFrame(frame);
+  if (!glide) { if (perf) cancelAnimationFrame(perf.raf); perf = { hist: h, to, now: to, at: null, who: "you", pin: null, tw: {}, raf: 0 }; paintPerf(); return; }
+  // each number glides on its own, so a friend's score arriving a second later never restarts your line
+  const t0 = performance.now(); let moved = false;
+  for (const x in to) if (perf.to[x] !== to[x]) { moved = true; perf.tw[x] = { a: x in perf.now ? perf.now[x] : to[x], b: to[x], t0 }; }
+  perf.to = to; if (moved && !perf.raf) perf.raf = requestAnimationFrame(perfFrame);
+}
+function perfFrame(ts) {
+  const now = {}; let busy = false; if (!perf) return;
+  for (const x in perf.to) {
+    const w = perf.tw[x]; if (!w) { now[x] = perf.to[x]; continue; }
+    const k = Math.max(0, Math.min(1, (ts - w.t0) / 1100)), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2;
+    if (k < 1) { now[x] = w.a + (w.b - w.a) * e; busy = true; } else { now[x] = w.b; delete perf.tw[x]; }
+  }
+  perf.now = now; paintPerf(); perf.raf = busy ? requestAnimationFrame(perfFrame) : 0;
 }
 // draws the chart as it stands, with the month under the pointer if there is one
 function paintPerf() {
-  const box = $("raceArt"), now = perf.now, h = G.hist, el = q => box.querySelector(q), you = perfPts("you", now), end = you[you.length - 1], line = smoothPath(you);
+  const box = $("raceArt"), now = perf.now, h = G.hist, el = q => box.querySelector(q), you = perfPts("you", now), end = you[you.length - 1], line = smoothPath(you), others = rivals();
   el(".pc-y").setAttribute("d", line); el(".pc-r").setAttribute("d", smoothPath(perfPts("robo", now)));
   el(".pc-a").setAttribute("d", you.length < 2 ? "" : `${line}L${end[0].toFixed(2)} ${PERF.H}L${you[0][0].toFixed(2)} ${PERF.H}Z`);
-  const on = perf.at != null, q = on ? h[Math.min(perf.at, h.length - 1)] : null, x = on ? perfX(Math.min(perf.at, now.t), now) : end[0], put = (e, y) => { e.setAttribute("cx", x.toFixed(2)); e.setAttribute("cy", y.toFixed(2)); };
-  const yy = on ? perfY(q.you, now) : end[1]; put(el(".pc-dot:not(.r)"), yy); put(el(".pc-halo"), yy); put(el(".pc-dot.r"), on ? perfY(q.robo, now) : 0);
+  const on = perf.at != null, at = on ? Math.min(perf.at, h.length - 1) : 0, q = on ? h[at] : null, put = (e, x, y) => { e.setAttribute("cx", x.toFixed(2)); e.setAttribute("cy", y.toFixed(2)); };
+  for (const r of others) { const p = el(`.pc-p[data-who="${r.k}"]`); if (p) p.setAttribute("d", rivalPath(r, now["r" + r.k] ?? r.to, now)); }
+  // the line you point at (or whose name you point at in the list) stands out and is the one that's read out
+  const who = on ? perf.who : perf.pin, one = others.find(r => r.k === who), v = on && one ? rivalAt(one, at) : null;
+  el(".pc").classList.toggle("one-lit", who != null && others.length > 0); el(".pc-y").classList.toggle("on", who === "you"); el(".pc-r").classList.toggle("on", who === "robo");
+  for (const p of box.querySelectorAll(".pc-p")) p.classList.toggle("on", p.dataset.who === String(who));
+  const x = on ? perfX(Math.min(perf.at, now.t), now) : end[0], yy = on ? perfY(v != null ? v : q.you, now) : end[1];
+  for (const e of [el(".pc-dot.me"), el(".pc-halo")]) { put(e, x, yy); e.setAttribute("class", (e === el(".pc-halo") ? "pc-halo " : "pc-dot me ") + (v != null ? hue(one.k) : "")); } put(el(".pc-dot.r"), x, on ? perfY(q.robo, now) : 0);
   el(".pc-dot.r").style.display = el(".pc-cross").style.display = on ? "" : "none"; el(".pc-cross").setAttribute("x1", x); el(".pc-cross").setAttribute("x2", x);
-  el(".pc-h").classList.toggle("at", on);
-  const say = { pcT: on ? gmDate(G.start + perf.at) : "The race so far", pcY: on ? compact(q.you) : "", pcR: on ? compact(q.robo) : "", pcE: G.hist.length > 12 ? "Now" : "Year 2" };
+  el(".pc-h").classList.toggle("at", on); const key = v != null ? hue(one.k) : ""; if ($("pcI").className !== key) $("pcI").className = key;
+  const say = { pcT: on ? gmDate(G.start + perf.at) : "The race so far", pcN: v != null ? one.name : "You", pcY: on ? compact(v != null ? v : q.you) : "", pcS: !G.room ? "Robo" : on ? "S&P" : "S&P 500", pcR: on ? compact(q.robo) : "", pcE: G.hist.length > 12 ? "Now" : "Year 2" };
   for (const id in say) if ($(id).textContent !== say[id]) $(id).textContent = say[id];
 }
 function perfProbe(e) {
   const s = perf && e.target.closest && e.target.closest("#raceArt .pc");
-  if (!s) { if (perf && perf.at != null) { perf.at = null; paintPerf(); } return; }
+  if (!s) {
+    const n = perf && G.room && e.target.closest && e.target.closest("#panel-race [data-who]"), w = n ? n.dataset.who : null, pin = w == null ? null : w === "you" || w === "robo" ? w : +w;
+    if (perf && (perf.at != null || perf.pin !== pin)) { perf.at = null; perf.pin = pin; paintPerf(); }
+    return;
+  }
   const r = s.getBoundingClientRect(), t = ((e.clientX - r.left) / r.width * PERF.W - 2) / (PERF.W - PERF.pad - 2) * Math.max(12, perf.now.t), at = Math.max(0, Math.min(perf.to.t, Math.round(t)));
-  if (at !== perf.at) { perf.at = at; paintPerf(); }
+  // the closest line to the pointer
+  const q = G.hist[Math.min(at, G.hist.length - 1)], y = (e.clientY - r.top) / r.height * PERF.H, gap = v => v == null ? Infinity : Math.abs(perfY(v, perf.now) - y);
+  let who = "you"; if (G.room) { let d = gap(q.you); for (const o of rivals()) { const g = gap(rivalAt(o, at)); if (g < d) { d = g; who = o.k; } } }
+  if (at !== perf.at || who !== perf.who) { perf.at = at; perf.who = who; paintPerf(); }
 }
 document.addEventListener("pointermove", perfProbe, { passive: true });
 document.addEventListener("pointerdown", perfProbe, { passive: true });
-document.documentElement.addEventListener("pointerleave", () => { if (perf && perf.at != null) { perf.at = null; paintPerf(); } });
+document.documentElement.addEventListener("pointerleave", () => { if (perf && (perf.at != null || perf.pin != null)) { perf.at = perf.pin = null; paintPerf(); } });
 function heroChart() {
   const s = S.SPX, pts = [];
   for (let k = 0; k <= REAL_END; k++) if (s[k] != null && s[k] > 0) pts.push([k, Math.log(s[k])]);

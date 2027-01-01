@@ -44,7 +44,7 @@ function investDeal(k, amount) {
   const d = deal(k);
   if (!(G.t >= d.t0 && G.t < d.close)) return toast("That deal has closed.");
   if (!accredited()) return toast("You need a net worth over $1 million to join private deals.");
-  if (G.cash < amount) return toast("Not enough cash. The minimum here is " + money(d.min) + ".");
+  if (G.cash < amount) return toast("Not enough pocket cash. The minimum here is " + money(d.min) + ".");
   G.cash -= amount; flow("PVT", amount);
   const s = stakeOf(k);
   if (s) { s.fee0 = (s.fee0 || 0) + s.amt * DEAL_FEE * (G.t - s.t) / 12; s.amt += amount; if (s.paid != null) s.paid += amount; s.t = G.t; } else G.pvt.push({ k, amt: amount, t: G.t, t1: G.t, mark: 1 });
@@ -68,7 +68,7 @@ function stepDeals() {
       const why = Math.abs(e.push) < 0.1 ? "" : " " + drvName(driverOf(d.sector)[0]) + " went " + drvMove(d.sector, G.start + d.close, I()) + " in that time, which " + (e.push > 0 ? e.kind === "fail" ? "helped, but not enough." : "helped it." : "hurt it.");
       const title = e.kind === "fail" ? d.name + " Shut Down" : e.kind === "acq" ? d.name + " Got Bought" : d.name + " Went Public";
       const text = e.kind === "fail" ? "The company ran out of money." + why + " The " + money(put) + " you put in is gone. When it was raising money it had " + pitchOf(d).cash + " months of cash left and sales growing " + pitchOf(d).growth + "% a year. Many private companies never make it, which is why these deals are only for investors who can afford the loss."
-        : (e.kind === "acq" ? "A bigger company bought it." : "It sold shares to the public in an IPO.") + why + " After the fund's fees and its 20% share of the profit, your " + money(put) + " came back as " + money(pay) + " in cash.";
+        : (e.kind === "acq" ? "A bigger company bought it." : "It sold shares to the public in an IPO.") + why + " After the fund's fees and its 20% share of the profit, your " + money(put) + " came back as " + money(pay) + " in pocket cash.";
       log(pay > put ? "good" : "bad", title + ": " + money(put) + " became " + money(pay) + ".");
       G.events.push({ kind: "info", tag: "Pre-IPO", title, text });
     }
@@ -95,7 +95,7 @@ function investListing(id, amount) {
   const d = listingOf(id);
   if (!d || !(G.t >= d.t0 && G.t < d.close)) return toast("That deal has closed.");
   if (!accredited()) return toast("You need a net worth over $1 million to join private deals.");
-  if (G.cash < amount) return toast("Not enough cash. The minimum here is " + money(d.min) + ".");
+  if (G.cash < amount) return toast("Not enough pocket cash. The minimum here is " + money(d.min) + ".");
   G.cash -= amount; flow(id, amount);
   const s = G.ipo.find(x => x.id === id) || (G.ipo.push({ id, amt: 0, sh: 0, t: G.t }), G.ipo[G.ipo.length - 1]);
   s.amt += amount; s.sh += amount * (1 - LIST_FEE) / d.price;
@@ -171,7 +171,7 @@ function commitFund(kind, k, amount) {
   if (!accredited()) return toast("You need a net worth over $1 million to join private funds.");
   if (G.funds.some(f => f.kind === kind && f.k === k)) return toast("You're already in this fund.");
   const n = callsDue(d, G.t - d.t0), due = amount * F.calls.slice(0, n).reduce((a, c) => a + c, 0);
-  if (G.cash < due) return toast("The first capital call is " + money(due) + ". You need that much cash.");
+  if (G.cash < due) return toast("The first capital call is " + money(due) + ". You need that much pocket cash.");
   const f = { kind, k, commit: amount, called: 0, basis: 1, scale: 1, paid: 0, n };
   G.cash -= due; flow("FUND_" + kind, due); callCapital(f, due); G.funds.push(f);
   log("good", "Committed " + money(amount) + " to " + d.name + ". It called " + money(due) + " now" + (n < F.calls.length ? " and will call the rest over the next " + compactYears(6 * (F.calls.length - 1) - (G.t - d.t0)) : "") + ".");
@@ -184,7 +184,7 @@ function stepFunds() {
     if (f.n < F.calls.length && age >= 6 * f.n) {
       const amt = f.commit * F.calls[f.n]; f.n++;
       flow("FUND_" + f.kind, amt); raiseCash(amt, "a capital call from " + d.name); callCapital(f, amt);
-      log("market", d.name + " made a capital call: " + money(amt) + " of your commitment came out of your cash.");
+      log("market", d.name + " made a capital call: " + money(amt) + " of your commitment came out of your pocket cash.");
     }
     if (age >= F.distFrom && (age - F.distFrom) % 6 === 0) {
       const q = 1 / ((F.life - age) / 6 + 1), pay = fundNav(f, d) * Math.min(1, q);
@@ -268,7 +268,7 @@ const hfValue = id => hfState(id).units * hfNav(id);
 const HEDGE_MIN = 100000, FIRM_MIN = 250000;   // the least a hedge fund or a partnership takes
 function hfBuy(id, amount) {
   if (!qualified()) return toast("You need a net worth over $2.2 million to join a hedge fund.");
-  if (G.cash < amount) return toast("Not enough cash.");
+  if (G.cash < amount) return toast("Not enough pocket cash.");
   const st = hfState(id); if (st.redeem) return toast("You've asked to cash out. Wait until that's paid.");
   G.cash -= amount; flow("H_" + id, amount); st.units += amount / hfNav(id); st.cost += amount;
   log("good", "Invested " + money(amount) + " in " + hfName(id) + ", a hedge fund."); toast("Invested " + money(amount) + " in " + hfName(id) + ".");
@@ -301,7 +301,7 @@ const firmName = id => id === "ib" ? ibName() : FIRMS[id].names[(G.seed >> 4) % 
 const firmValue = id => firmState(id).units * FIRMS[id].val[I()];
 function firmBuy(id, amount) {
   if (!qualified()) return toast("You need a net worth over $2.2 million to become a partner.");
-  if (G.cash < amount) return toast("Not enough cash.");
+  if (G.cash < amount) return toast("Not enough pocket cash.");
   const st = firmState(id); G.cash -= amount; flow("F_" + id, amount); st.units += amount / FIRMS[id].val[I()]; st.cost += amount;
   log("good", "Bought a " + money(amount) + " partner stake in " + firmName(id) + ", " + (/^[AEIOU]/.test(FIRMS[id].kind) ? "an " : "a ") + FIRMS[id].kind.toLowerCase() + "."); toast("You're a partner at " + firmName(id) + ".");
 }
@@ -373,7 +373,7 @@ function aucBid(a, amount) {
   if (!aucOpen(a)) return toast("This auction has closed."), false;
   if (netWorth() < a.need) return toast("You need a net worth over " + compact(a.need) + " to bid."), false;
   if (amount < st.next) return toast("The next bid has to be at least " + money(st.next) + "."), false;
-  if (G.cash + s.held < amount) return toast("Not enough cash to back that bid."), false;
+  if (G.cash + s.held < amount) return toast("Not enough pocket cash to back that bid."), false;
   s.bid = amount;
   return true;
 }
@@ -391,7 +391,7 @@ function aucSettle(a, st) {
     G.flags.auction = true;
   } else {
     if (s.held) { G.cash += s.held; s.held = 0; }
-    if (s.bid) log("market", st.lead.name + " won the auction for " + a.name + " at " + money(st.lead.amt) + ". Your money is back with your cash.");
+    if (s.bid) log("market", st.lead.name + " won the auction for " + a.name + " at " + money(st.lead.amt) + ". Your money is back in your pocket cash.");
   }
 }
 // single player: the outside investors answer each bid at once, and the auction settles when the month turns past its close
@@ -474,19 +474,19 @@ function lifeEvent(rnd) {
 function resolveEvent(how) {
   const e = G.events[0]; if (!e) return;
   if (e.kind === "bill") {
-    if (how === "pay") { if (G.cash < e.amount) return toast("Not enough cash."); G.cash -= e.amount; G.flags.paidBill = true; toast("Paid " + money(e.amount) + " from your cash."); }
+    if (how === "pay") { if (G.cash < e.amount) return toast("Not enough pocket cash."); G.cash -= e.amount; G.flags.paidBill = true; toast("Paid " + money(e.amount) + " from your pocket cash."); }
     else G.bill = G.bill ? { amount: G.bill.amount + e.amount, title: "your bills" } : { amount: e.amount, title: BILL_FOR[e.title] || "a surprise cost" };
   }
-  if (e.kind === "gain") { G.cash += e.amount; G.contributed += e.amount; toast("+" + money(e.amount) + " to your cash."); }
+  if (e.kind === "gain") { G.cash += e.amount; G.contributed += e.amount; toast("+" + money(e.amount) + " to your pocket cash."); }
   G.events.shift();
   checkAch(); save();
 }
 
 // ---------- goals ----------
 const ACH = [
-  { id: "first", name: "First Investment", text: "Put money into anything besides cash.", test: () => Object.keys(G.pos).length + G.cds.length + G.props.length + G.opts.length + (G.bets || []).length > 0 },
+  { id: "first", name: "First Investment", text: "Put money into anything besides pocket cash.", test: () => Object.keys(G.pos).length + G.cds.length + G.props.length + G.opts.length + (G.bets || []).length > 0 },
   { id: "rainy", name: "Rainy-Day Fund", text: "Have $5,000 put away in savings.", test: () => posValue("SAV") >= 5000 },
-  { id: "bill", name: "Ready for Anything", text: "Pay a surprise bill straight from your cash.", test: () => !!G.flags.paidBill },
+  { id: "bill", name: "Ready for Anything", text: "Pay a surprise bill straight from your pocket cash.", test: () => !!G.flags.paidBill },
   { id: "diverse", name: "Diversified", text: "Own 6 different investments at once.", test: () => Object.keys(G.pos).length + (G.cds.length ? 1 : 0) + (G.props.length ? 1 : 0) >= 6 },
   { id: "landlord", name: "Landlord", text: "Own a rental house.", test: () => G.props.length > 0 },
   { id: "facts", name: "Fact Checker", text: "Check 20 stories before you act on them.", test: () => G.flags.checked >= 20 },

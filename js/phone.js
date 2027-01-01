@@ -71,7 +71,7 @@ function yourLines() {
   const ids = all.filter(id => units(id) > 0 || ui.kept[id] && available(id)), own = ids.map(investLine).join("") + ownCds() + otherLines();
   for (const id of ids) ui.kept[id] = 1;   // sell all of something and its line stays until you leave, so a second tap can't land on the next one
   if (!openGroups().length) return "";
-  return own ? `<h2 class="l-h">You own${G.cash > 1000 && G.cash > netWorth() * 0.5 ? " <span>Over half your money is in cash</span>" : ""}</h2><div class="lines">${own}</div>` : `<h2 class="l-h">Start here</h2>${saveLines(openGroups()[0][2])}`;
+  return own ? `<h2 class="l-h">You own${G.cash > 1000 && G.cash > netWorth() * 0.5 ? " <span>Over half your money is in pocket cash</span>" : ""}</h2><div class="lines">${own}</div>` : `<h2 class="l-h">Start here</h2>${saveLines(openGroups()[0][2])}`;
 }
 const subOf = (id, opps) => opps.includes(ui.sub[id]) ? ui.sub[id] : opps[0];
 function tabBody() {
@@ -96,7 +96,7 @@ const fitDock = () => document.documentElement.style.setProperty("--dock", $("do
 const hudNum = v => Math.abs(v) >= 1e7 ? compact(v) : money(v);
 function hud() {
   const nw = netWorth(), lead = nw - roboValue(), pay = PAY_EVERY - G.t % PAY_EVERY, room = G.room && standings(), rank = room ? room.findIndex(r => r.you) + 1 : 0;
-  return `<div class="h-row"><div class="h-c"><span class="h-l">Cash</span><b class="h-v" id="hudCash">${money(G.cash)}</b><span class="h-n">${G.layoff >= pay ? "no pay" : "+" + compact(G.pocket)} in ${pay} mo</span></div>
+  return `<div class="h-row"><div class="h-c"><span class="h-l">Pocket cash</span><b class="h-v" id="hudCash">${money(G.cash)}</b><span class="h-n">${G.layoff >= pay ? "no pay" : "+" + compact(G.pocket)} in ${pay} mo</span></div>
     <div class="h-c"><span class="h-l">Net worth</span><b class="h-v" id="hudNw">${hudNum(nw)}</b><span class="h-n">${room && room.length > 1 ? `<b>${ordinal(rank)} of ${room.length}</b>` : !G.t ? "even with Robo" : `<b class="${lead >= 0 ? "y" : "n"}">${lead >= 0 ? "+" : "−"}${compact(Math.abs(lead))}</b> vs Robo`}</span></div>
     <button class="pausebtn" data-a="tab" data-g="you" aria-label="You: the race, what you own and your goals" aria-current="${ui.tab === "you"}">${PERSON}</button>${pauseBtn()}</div>
     <div class="h-t"><span id="hudYear"></span><div class="ruler" aria-hidden="true">${rulerTicks(gameLen() / 12)}</div><span>${MONTH_NAMES[monthOf(I())].slice(0, 3)}</span></div>`;

@@ -81,7 +81,7 @@ function mpReport(force) {
 }
 // standings: other players as they last reported, you as you are right now
 function standings() {
-  const me = G.room && G.room.id, rows = MP.players.map(p => p.id === me ? { name: p.name, nw: netWorth(), month: G.t, done: G.over, you: true } : { name: p.name, nw: +p.net_worth, month: +p.month, done: p.finished });
+  const me = G.room && G.room.id, rows = MP.players.map(p => p.id === me ? { id: me, name: p.name, nw: netWorth(), month: G.t, done: G.over, you: true } : { id: p.id, name: p.name, nw: +p.net_worth, month: +p.month, done: p.finished });
   if (me && !rows.some(r => r.you)) rows.push({ name: G.room.name, nw: netWorth(), month: G.t, done: G.over, you: true });
   return rows.sort((a, b) => b.nw - a.nw);
 }
@@ -125,11 +125,34 @@ async function mpState(code) {
 }
 async function mpLoad(code) {
   if (MP.v2 !== false) {
-    try { return await mpState(code); }
+    try { await mpState(code); return logRivals(); }
     catch (e) { if (e.status !== 404) throw e; MP.v2 = false; }
   }
-  return mpFetch(code);
+  await mpFetch(code); logRivals();
 }
+// The server keeps only everyone's latest score, so each browser writes down what it hears, month by month, for the race chart.
+// It's saved with the game. A month nobody heard about (a closed laptop, a late join) is a straight line between the ones around it.
+function logRivals() {
+  if (!G || !G.room || !MP.room || MP.room.code !== G.room.code) return;
+  const all = G.rivals || (G.rivals = []);
+  for (const p of MP.players.slice().sort((a, b) => a.id < b.id ? -1 : 1)) {   // the same order for everyone, so colors hardly differ between screens
+    const t = +p.month, v = +p.net_worth; if (p.id === G.room.id || !(t >= 0 && t <= gameLen()) || !isFinite(v)) continue;
+    let r = all.find(x => x.id === p.id); if (!r) all.push(r = { id: p.id, name: p.name, h: [] });
+    while (r.h.length < t) r.h.push(null);
+    r.h[t] = Math.round(v);
+  }
+}
+// the others' lines, as far as the month you're in: { name, h, from, to }
+function rivals() {
+  if (!G.room || !G.rivals) return [];
+  return G.rivals.map((r, k) => { let to = Math.min(G.t, r.h.length - 1); while (to >= 0 && r.h[to] == null) to--; return { name: r.name, h: r.h, k, from: r.h.findIndex(v => v != null), to }; }).filter(r => r.to >= 0 && r.from <= r.to);
+}
+function rivalAt(r, t) {
+  if (t < r.from || t > r.to) return null;
+  let a = Math.floor(t), b = Math.ceil(t); while (r.h[a] == null) a--; while (r.h[b] == null) b++;
+  return a === b ? r.h[a] : r.h[a] + (r.h[b] - r.h[a]) * (t - a) / (b - a);
+}
+const hue = k => k < 0 ? "" : k < 6 ? "p" + k : "p-more";   // six colors that stay apart for color-blind players too; anyone after that shares a gray
 const synced = () => !!(G && G.room && G.room.sync);
 const roomLive = () => synced() && MP.v2 === true && !!MP.room && MP.room.code === G.room.code && MP.room.started_at != null;
 const monthMs = () => roomLive() ? +MP.room.month_ms : MONTH_MS;
@@ -272,7 +295,7 @@ function aucSync() {
     const a = auction(n); if (a.t0 > G.t || (G.auc[n] && G.auc[n].done)) continue;
     const st = aucStanding(a), held = aucMine(a).held;
     if (G.t >= a.close && +MP.room.month >= a.close) { aucSettle(a, st); changed = true; save(); }
-    else if (aucHold(a, st)) { toast(st.lead.name + " outbid you for " + a.name + ". Your money is back with your cash."); changed = true; }
+    else if (aucHold(a, st)) { toast(st.lead.name + " outbid you for " + a.name + ". Your money is back in your pocket cash."); changed = true; }
     else if (held !== aucMine(a).held) changed = true;
   }
   return changed;
@@ -310,7 +333,7 @@ function cardAuction() {
       : s.won ? `<p class="auc-msg"><span class="acc ok">✓ You won</span> You paid ${money(s.won)} for a stake worth about ${money(a.F)}${Math.abs(diff) < 0.005 ? "." : diff > 0 ? ", " + pct(diff, 0).slice(1) + " more than it's worth: the winner's curse." : ", " + pct(-diff, 0).slice(1) + " less than it's worth."}</p>`
       : `<p class="auc-msg">Sold to <b>${esc(lead.name)}</b> for ${money(lead.amt)}.</p>`;
   } else if (!ok) act = `<p class="auc-msg"><span class="acc">Not eligible</span> Bidding needs a net worth over ${compact(a.need)}.</p>`;
-  else if (mine) act = `<p class="auc-msg"><span class="acc ok">✓ Top bid</span> You're winning. ${money(s.held)} is held from your cash until the auction closes${room ? ", unless someone outbids you" : ""}.</p>`;
+  else if (mine) act = `<p class="auc-msg"><span class="acc ok">✓ Top bid</span> You're winning. ${money(s.held)} is held from your pocket cash until the auction closes${room ? ", unless someone outbids you" : ""}.</p>`;
   else {
     const amts = [...new Set([st.next, roundBid(lead.amt * 1.1), roundBid(lead.amt * 1.25)])].filter(x => x >= st.next).sort((p, q) => p - q);
     act = `<div class="aucbtns">${amts.map((x, k) => `<button class="btn ${k ? "" : "dark"}" data-a="aucbid" data-amt="${x}" ${G.cash + s.held >= x ? "" : "disabled"}>${k ? "jump to " : "bid "}${money(x)}</button>`).join("")}</div>

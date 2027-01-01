@@ -4,7 +4,7 @@
 // =====================================================================
 // sidebar
 // =====================================================================
-const ALLOC = [["Cash", "#dfe5ec"], ["Savings & CDs", "#8fb1c9"], ["Bonds", "#5a83a6"], ["Index funds", "#c4a46c"], ["Stocks", "#e3c993"], ["Commodities", "#9a8a63"], ["Real estate", "#b97a6a"], ["Crypto", "#7fb0a5"], ["Options", "#a58fc4"], ["Private & alternatives", "#d98f6f"]];
+const ALLOC = [["Pocket cash", "#dfe5ec"], ["Savings & CDs", "#8fb1c9"], ["Bonds", "#5a83a6"], ["Index funds", "#c4a46c"], ["Stocks", "#e3c993"], ["Commodities", "#9a8a63"], ["Real estate", "#b97a6a"], ["Crypto", "#7fb0a5"], ["Options", "#a58fc4"], ["Private & alternatives", "#d98f6f"]];
 function allocation() {
   const v = [G.cash, posValue("SAV") + G.cds.reduce((a, c) => a + cdValue(c), 0), posValue("BOND"), 0, 0, 0, G.props.reduce((a, p) => a + Math.max(0, propValue(p) - p.loan), 0), 0, G.opts.reduce((a, o) => a + o.cost, 0) + sumOf(G.ins, insValue), (G.pvt || []).reduce((a, s) => a + stakeValue(s), 0) + (G.ipo || []).reduce((a, s) => a + listingValue(s), 0) + firmsValue()];
   for (const id in G.pos) { const g = INSTR[id].group; if (id === "SAV" || id === "BOND") continue; v[g === "funds" ? 3 : g === "stocks" ? 4 : g === "crypto" ? 7 : 5] += posValue(id); }
@@ -16,7 +16,7 @@ function tip() {
   if (G.bill) return "You owe " + money(G.bill.amount) + ". Pay it this month, or investments get sold to cover it.";
   if (G.card > 0) return "You owe " + money(G.card) + " on a credit card at 24% a year. Your next paycheck pays it first.";
   if (G.margin && G.margin > marginableValue() * 0.6) return "Your margin loan is close to a margin call. Repay some of it.";
-  if (G.t >= 1 && G.cash > 1000 && G.cash > netWorth() * 0.5) return "More than half your money is sitting in cash.";
+  if (G.t >= 1 && G.cash > 1000 && G.cash > netWorth() * 0.5) return "More than half your money is sitting in pocket cash.";
   return "";
 }
 // one mark for each year of the game; paintClock fills them
@@ -24,6 +24,8 @@ const rulerTicks = years => "<i></i>".repeat(years);
 // the sidebar's four pages, one open at a time
 const PANELS = [["own", "Holdings"], ["race", "Race"], ["goals", "Goals"], ["log", "History"]];
 const row = (name, value, cls = "") => `<div class="ln ${cls}"><span>${name}</span><span>${value}</span></div>`;
+// a row that is also the key to the race chart: it has its line's color, and pointing at it brings that line forward
+const keyRow = (who, a, b, cls = "") => `<div class="ln ${cls}" data-who="${who}"><span><i class="sw ${who === "you" ? "" : who === "robo" ? "r" : hue(who)}"></i>${a}</span><span>${b}</span></div>`;
 const PANEL = {
   own() {
     const v = allocation(), tot = sumOf(v, x => Math.max(0, x)) || 1, hold = [];
@@ -39,11 +41,11 @@ const PANEL = {
     for (const id in FIRMS) if (firmState(id).units) hold.push([esc(firmName(id)) + " (partner)", firmValue(id)]);
     const kinds = ALLOC.map(([name, color], k) => v[k] > 0.5 ? `<div class="ln kind"><span><i style="background:${color}"></i>${name}</span><span>${Math.round(v[k] / tot * 100)}%</span></div>` : "").join("");
     const owed = (G.margin ? row("Margin loan", "−" + money(G.margin), "owed") : "") + (G.card ? row("Credit card", "−" + money(G.card), "owed") : "");
-    return kinds + `<h2>What you own</h2>` + (hold.map(([name, x]) => row(name, money(x))).join("") || `<p class="muted">Nothing yet. Everything you buy is listed here.</p>`) + owed;
+    return kinds + `<h2>What you own</h2>` + row("Pocket cash", money(G.cash)) + (hold.map(([name, x]) => row(name, money(x))).join("") || `<p class="muted">Everything you buy is listed here too.</p>`) + owed;
   },
   race(nw, rv) {
-    if (G.room) return standings().map((r, k) => row(`${ordinal(k + 1)} · ${esc(r.name)}${r.you ? " (you)" : ""} <small>${r.done ? "done" : "Yr " + gameYear(r.month)}</small>`, money(r.nw), r.you ? "me" : "")).join("")
-      + row("Robo · S&amp;P 500 only", money(rv)) + `<p class="muted">Game code ${esc(G.room.code)}. ${synced() ? "Everyone's months tick together. Scores update every few seconds." : "Friends' numbers update every few seconds."}</p>`
+    if (G.room) return standings().map((r, k) => { const c = r.you ? -1 : (G.rivals || []).findIndex(x => x.id === r.id); return keyRow(r.you ? "you" : c, `<span class="who-n">${ordinal(k + 1)} · ${esc(r.name)}${r.you ? " (you)" : ""}</span> <small>${r.done ? "done" : "Yr " + gameYear(r.month)}</small>`, money(r.nw), r.you ? "me" : ""); }).join("")
+      + keyRow("robo", "S&amp;P 500 <small>Robo</small>", money(rv)) + `<p class="muted">Game code ${esc(G.room.code)}. ${synced() ? "Everyone's months tick together. Scores update every few seconds." : "Friends' numbers update every few seconds."}</p>`
       + (canPause() ? `<button class="railbtn" data-a="pause">${MP.room.paused_at != null ? "start the clock again" : "pause the game for everyone"}</button>` : "");
     let best = []; try { best = JSON.parse(localStorage.getItem(BOARD_KEY) || "[]").slice(0, 3); } catch (e) { }
     // how far ahead you were at the end of each year

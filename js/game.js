@@ -189,7 +189,7 @@ function raiseCash(amount, why) {
 function spread(id) { return GROUPS[INSTR[id].group].spread; }
 function buy(id, dollars, quiet) {
   dollars = Math.min(dollars, G.cash);
-  if (!(dollars > 0.5)) { toast("Not enough cash. Sell something first."); return false; }
+  if (!(dollars > 0.5)) { toast("Not enough pocket cash. Sell something first."); return false; }
   if (!available(id)) { toast("Not trading this month."); return false; }
   const u = dollars * (1 - spread(id)) / px(id);
   const p = G.pos[id] || (G.pos[id] = { units: 0, cost: 0 });
@@ -201,7 +201,7 @@ function buy(id, dollars, quiet) {
 function buyShares(id, n) {
   const per = px(id) / (1 - spread(id));
   n = Math.min(n, Math.floor(G.cash / per + 1e-9));
-  if (n < 1) { toast("Not enough cash for a share of " + INSTR[id].name + "."); return; }
+  if (n < 1) { toast("Not enough pocket cash for a share of " + INSTR[id].name + "."); return; }
   buy(id, n * per, true);
   toast("Bought " + n.toLocaleString("en-US") + " share" + (n > 1 ? "s" : "") + " of " + INSTR[id].name + " for " + money(n * per) + ".");
 }
@@ -223,7 +223,7 @@ function profitOf(id) { const p = G.pos[id]; return p ? posValue(id) - p.cost + 
 const cdRate = term => term === 12 ? savRate[I()] + 0.006 : Math.max(0.005, S.Y10[I()] / 100 - 0.003);
 function openCD(term, amt) {
   amt = Math.min(amt, G.cash);
-  if (amt < 100) return toast("A CD needs at least $100 of cash.");
+  if (amt < 100) return toast("A CD needs at least $100 of pocket cash.");
   const rate = cdRate(term);
   G.cash -= amt; flow("CD", amt); G.cds.push({ amount: amt, rate, term, t0: G.t });
   toast("Bought a " + term / 12 + "-year CD: " + money(amt) + " at " + (rate * 100).toFixed(2) + "%.");
@@ -240,7 +240,7 @@ const mortRate = () => S.Y10[I()] / 100 + 0.018;
 function buyProp(cityId, mortgage) {
   const c = CITIES.find(x => x.id === cityId), v = S[cityId][I()];
   const cashNeed = mortgage ? v * 0.23 : v * 1.03;
-  if (G.cash < cashNeed) return toast("You need " + money(cashNeed) + " of cash for that.");
+  if (G.cash < cashNeed) return toast("You need " + money(cashNeed) + " of pocket cash for that.");
   const loan = mortgage ? v * 0.8 : 0, rate = mortRate(), mr = rate / 12;
   const pay = loan ? loan * mr / (1 - Math.pow(1 + mr, -360)) : 0;
   G.cash -= cashNeed; flow("RE", cashNeed);
@@ -337,7 +337,7 @@ const refiSaves = p => p.pay - payFor(p.loan, mortRate());
 function refinance(k) {
   const p = G.props[k]; if (!p || !canRefi(p)) return;
   const fee = p.loan * REFI_FEE, rate = mortRate(), saves = refiSaves(p);
-  if (G.cash < fee) return toast("Refinancing costs " + money(fee) + " of cash.");
+  if (G.cash < fee) return toast("Refinancing costs " + money(fee) + " of pocket cash.");
   G.cash -= fee; flow("RE", fee); p.income -= fee;
   log("good", "Refinanced your " + p.name + " rental from " + (p.rate * 100).toFixed(2) + "% to " + (rate * 100).toFixed(2) + "%. The payment drops by " + money(saves) + " a month.");
   p.pay = payFor(p.loan, rate); p.rate = rate;
@@ -348,7 +348,7 @@ const monthsLeft = p => { const r = p.rate / 12; return p.loan > 0.01 ? Math.cei
 function mortgageDone(p) { p.loan = 0; p.paid = G.t; G.flags.paidOff = true; }
 function payMortgage(k, amount) {
   const p = G.props[k]; if (!p || !(p.loan > 0)) return;
-  const a = Math.min(amount, p.loan, G.cash); if (a < 0.01) return toast("You have no cash to pay with.");
+  const a = Math.min(amount, p.loan, G.cash); if (a < 0.01) return toast("You have no pocket cash to pay with.");
   const before = monthsLeft(p), all = p.loan - a < 0.01;
   G.cash -= a; flow("RE", a); p.income -= a; p.loan -= a;
   if (all) {
@@ -368,7 +368,7 @@ const canRenovate = p => p.reno == null || G.t - p.reno >= RENO.every;
 function renovate(k) {
   const p = G.props[k]; if (!p || !canRenovate(p)) return;
   const cost = renoCost(p);
-  if (G.cash < cost) return toast("Renovating costs " + money(cost) + " of cash.");
+  if (G.cash < cost) return toast("Renovating costs " + money(cost) + " of pocket cash.");
   G.cash -= cost; flow("RE", cost); p.income -= cost;
   p.plus = (p.plus || 1) * RENO.plus; p.rx = (p.rx || 1) * RENO.rent; p.reno = G.t; p.vacant = Math.max(p.vacant || 0, 2);
   log("good", "Renovated your " + p.name + " rental for " + money(cost) + ". It sits empty for 2 months, then rents for 20% more.");
@@ -392,7 +392,7 @@ const betBust = b => b.p0 * (1 - b.dir / BET_X);   // the price that wipes it ou
 function placeBet(id, dir, term, stake) {
   stake = Math.min(stake, G.cash);
   if (!canBet(id) || !available(id)) return;
-  if (stake < 100) return toast("A bet needs at least $100 of cash.");
+  if (stake < 100) return toast("A bet needs at least $100 of pocket cash.");
   G.cash -= stake; flow("BET", stake);
   G.bets.push({ id, dir, amt: stake * (1 - BET_FEE * term), cost: stake, p0: px(id), t0: G.t, end: G.t + term });
   log("market", "Bet " + money(stake) + " that " + INSTR[id].name + " " + (dir > 0 ? "rises" : "falls") + " over the next " + term + " months.");
@@ -460,7 +460,7 @@ function stepInsurance() {
 const marginRoom = () => Math.max(0, marginableValue() * 0.5 - G.margin);
 function borrow(a) { a = Math.min(a, marginRoom()); if (a < 1) return toast("Nothing left to borrow against. Buy stocks, funds or commodities first."); G.margin += a; G.cash += a; flow("MARGIN", -a); toast("Borrowed " + money(a) + " on margin."); }
 const repaySize = () => sizeOf("MARGIN", Math.min(G.margin, G.cash));
-function repay(a) { a = Math.min(a, G.margin, G.cash); if (a < 0.01) return toast(G.margin ? "No cash to repay with." : "You don't owe anything."); G.margin -= a; G.cash -= a; flow("MARGIN", a); if (G.margin < 0.01) G.margin = 0; toast("Paid back " + money(a) + "."); }
+function repay(a) { a = Math.min(a, G.margin, G.cash); if (a < 0.01) return toast(G.margin ? "No pocket cash to repay with." : "You don't owe anything."); G.margin -= a; G.cash -= a; flow("MARGIN", a); if (G.margin < 0.01) G.margin = 0; toast("Paid back " + money(a) + "."); }
 function optQuote(K, type) { const i = I(); return bs(S.SPXPX[i], K, 1 / 12, S.Y10[i] / 100, S.VIX[i] / 100, type) * 10; }
 function buyOption(type, K, n) {
   const cost = optQuote(K, type) * n;
@@ -471,7 +471,7 @@ function buyOption(type, K, n) {
 }
 function payBill() {
   if (!G.bill) return;
-  if (G.cash < G.bill.amount) return toast("You need " + money(G.bill.amount) + " of cash. Sell or withdraw something first.");
+  if (G.cash < G.bill.amount) return toast("You need " + money(G.bill.amount) + " of pocket cash. Sell or withdraw something first.");
   G.cash -= G.bill.amount; log("life", "Paid " + money(G.bill.amount) + " for " + G.bill.title + "."); toast("Bill paid."); G.bill = null; G.flags.paidBill = true; checkAch();
 }
 
@@ -517,7 +517,7 @@ function step() {
   for (const cd of G.cds.slice()) {
     if (G.t - cd.t0 >= cd.term) {
       const v = cdValue(cd); G.cash += v; flow("CD", -v); G.cds.splice(G.cds.indexOf(cd), 1); G.real.CD = (G.real.CD || 0) + v - cd.amount;
-      log("good", "Your " + cd.term / 12 + "-year CD matured: " + money(v) + " went back to your cash.");
+      log("good", "Your " + cd.term / 12 + "-year CD matured: " + money(v) + " went back to your pocket cash.");
     }
   }
   G.props.forEach((p, k) => {

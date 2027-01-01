@@ -84,7 +84,7 @@ function cardCD() {
     <div class="art">${held ? `<div class="cds">${held}</div>` : ic("term", 46, 1.8)}</div>
     <p class="rates">${off ? "A CD needs at least $100. " : ""}<span>1-yr <b>${(cdRate(12) * 100).toFixed(2)}%</b></span><span>5-yr <b>${(cdRate(60) * 100).toFixed(2)}%</b></span></p>
     ${worth(prof, bal, "cd", "interest")}
-    ${sizeRow("CD", "How much of your cash")}
+    ${sizeRow("CD", "How much of your pocket cash")}
     <div class="btns">${amtBtn("1-yr", amt, `data-a="cd" data-term="12" ${off}`)}${amtBtn("5-yr", amt, `data-a="cd" data-term="60" ${off}`)}</div></div></section>`;
 }
 function cardFund(opp, id, title, art, sub) {
@@ -138,7 +138,7 @@ function wide(opp, note, inner) { return `<section class="card" id="card-${opp}"
 // dividends over the last 12 months, as a share of today's price
 const yieldOf = (id, i = I()) => { let a = 0; if (RULES >= 4 && DIV[id]) for (let k = i - 11; k <= i; k++) a += (DIV[id][k] || 0) * S[id][k]; return a && S[id][i] ? a / S[id][i] : 0; };
 function dripRow() {
-  return RULES < 4 ? "" : `<div class="pick"><span>Dividends become</span><div class="qty" role="group" aria-label="What dividends do">${[["cash", "cash"], ["drip", "more shares"]].map(([k, l]) => `<button data-a="drip" data-v="${k}" aria-pressed="${(k === "drip") === !!G.drip}">${l}</button>`).join("")}</div>${G.divs >= 1 ? `<span><b>${money(G.divs)}</b> paid to you so far</span>` : ""}</div>`;
+  return RULES < 4 ? "" : `<div class="pick"><span>Dividends become</span><div class="qty" role="group" aria-label="What dividends do">${[["cash", "pocket cash"], ["drip", "more shares"]].map(([k, l]) => `<button data-a="drip" data-v="${k}" aria-pressed="${(k === "drip") === !!G.drip}">${l}</button>`).join("")}</div>${G.divs >= 1 ? `<span><b>${money(G.divs)}</b> paid to you so far</span>` : ""}</div>`;
 }
 function cardStocks() {
   const ids = idsIn("stocks"), live = ids.filter(id => available(id)).length, later = ids.filter(id => !available(id) && firstIdx(id) > I()).length;
@@ -154,7 +154,7 @@ function homeCard(p, k) {
     <div class="qty" role="group" aria-label="Rent for your ${esc(p.name)} house">${[[0, "Fair rent"], [1, "Top rent"]].map(([x, l]) => `<button data-a="rent" data-k="${k}" data-v="${x}" aria-pressed="${!!p.top === !!x}">${l}</button>`).join("")}</div>
     <p class="hint">${left ? `Lease: ${left} more month${left > 1 ? "s" : ""} at this rent.` : p.top ? "20% more rent, but the tenant may leave." : "Top rent is 20% more, but the tenant may leave."}</p>
     ${canRefi(p) ? `<div class="btns c" style="margin-top:10px"><button class="btn save" style="margin:0" data-a="refi" data-k="${k}" ${G.cash >= p.loan * REFI_FEE ? "" : "disabled"}>refinance at ${(mortRate() * 100).toFixed(2)}%</button></div><p class="hint">Saves ${money(refiSaves(p))} a month for a ${money(p.loan * REFI_FEE)} fee. The 30 years start over.</p>` : ""}
-    ${p.loan > 0 ? `${sizeRow(mortKey(p), "Extra payment on your " + p.name + " mortgage")}<div class="btns fit" style="margin-top:10px">${amtBtn("Pay", Math.min(p.loan, sizeOf(mortKey(p), G.cash)), `data-a="payextra" data-k="${k}" aria-label="Pay extra on the mortgage" ${G.cash >= 0.01 ? "" : "disabled"}`)}<button class="btn" data-a="payoff" data-k="${k}" ${G.cash >= p.loan ? "" : "disabled"}>pay off</button></div><p class="hint">${G.cash >= p.loan ? `Pay off the last ${money(p.loan)} and you keep ${money(p.pay)} more a month.` : `Paying it off takes ${money(p.loan - G.cash)} more cash. Extra payments end it sooner.`}</p>` : ""}
+    ${p.loan > 0 ? `${sizeRow(mortKey(p), "Extra payment on your " + p.name + " mortgage")}<div class="btns fit" style="margin-top:10px">${amtBtn("Pay", Math.min(p.loan, sizeOf(mortKey(p), G.cash)), `data-a="payextra" data-k="${k}" aria-label="Pay extra on the mortgage" ${G.cash >= 0.01 ? "" : "disabled"}`)}<button class="btn" data-a="payoff" data-k="${k}" ${G.cash >= p.loan ? "" : "disabled"}>pay off</button></div><p class="hint">${G.cash >= p.loan ? `Pay off the last ${money(p.loan)} and you keep ${money(p.pay)} more a month.` : `Paying it off takes ${money(p.loan - G.cash)} more pocket cash. Extra payments end it sooner.`}</p>` : ""}
     <div class="btns fit" style="margin-top:10px"><button class="btn" data-a="propsell" data-k="${k}">sell</button><button class="btn" data-a="reno" data-k="${k}" ${canRenovate(p) && G.cash >= renoCost(p) ? "" : "disabled"}>renovate</button></div>
     <p class="hint">${canRenovate(p) ? `Renovating costs ${money(renoCost(p))}: rent goes up 20%.${RULES < 5 ? "" : " Wood and copper prices " + (buildCost() > 1.07 ? "add " + pct(buildCost() - 1, 0).slice(1) : buildCost() < 0.93 ? "save " + pct(buildCost() - 1, 0).slice(1) : "are about normal") + " right now."}` : "Renovated in year " + gameYear(p.reno) + "."}</p></div>`;
 }

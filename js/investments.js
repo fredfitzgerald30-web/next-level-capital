@@ -73,8 +73,8 @@ const OPP = Object.fromEntries(OPPS.map(o => [o.id, o]));
 const STOCK_PAGES = [
     "Companies raise money by selling <em>stock</em>. Each share is a claim on what the company earns, so its price moves with how much people expect it to make.",
     "Each game draws 32 real companies and gives them made-up names and starting prices, so you can't memorize the winners. Every move after that is the real company's real month-to-month move. One company can soar or collapse, so a single stock is much riskier than an index fund.",
-    "Pick how much of your cash to use, then buy. When you sell, it's how much of your shares. Each trade costs 0.1%. Some companies join the list partway through the game.",
-  "Many companies pay <em>dividends</em>: a slice of their profit in cash, usually 4 times a year. They go to your cash, or you can have them buy more shares. Tap any company to see its full history, its worst drop and how it compares with the index fund.",
+    "Pick how much of your pocket cash to use, then buy. When you sell, it's how much of your shares. Each trade costs 0.1%. Some companies join the list partway through the game.",
+  "Many companies pay <em>dividends</em>: a slice of their profit in cash, usually 4 times a year. They go to your pocket cash, or you can have them buy more shares. Tap any company to see its full history, its worst drop and how it compares with the index fund.",
 ];
 const LESSONS = {
   sav: [
@@ -85,7 +85,7 @@ const LESSONS = {
   cd: [
     "CD is short for certificate of deposit: you leave money at a bank for 1 year or 5. In return the bank locks in one <em>interest rate</em>, usually better than its savings accounts pay.",
     "Need the money sooner? You can cash out early, but you pay a <em>penalty</em>: 3 months of interest on a 1-year CD, 12 months on a 5-year CD.",
-    "Pick an amount, then buy a 1-year or 5-year CD. Each one you own has a bar showing how long is left. On its <em>maturity date</em> the money returns to your cash by itself.",
+    "Pick an amount, then buy a 1-year or 5-year CD. Each one you own has a bar showing how long is left. On its <em>maturity date</em> the money returns to your pocket cash by itself.",
   ],
   index: [
     "An <em>index fund</em> buys every company in a market index. This one tracks the S&amp;P 500: the 500 largest US companies in a single purchase.",
@@ -141,7 +141,7 @@ const LESSONS = {
   ],
   funds: [
     "Wealthy investors called <em>limited partners</em> put money into <em>venture capital</em> and <em>private equity</em> funds. A venture fund backs young startups. A private equity fund buys whole companies, often with borrowed money, and tries to make them worth more.",
-    "You <em>commit</em> an amount, and the fund asks for it in pieces called <em>capital calls</em> over the next year or two. Keep cash ready: if you can't pay a call, your other investments get sold to cover it.",
+    "You <em>commit</em> an amount, and the fund asks for it in pieces called <em>capital calls</em> over the next year or two. Keep pocket cash ready: if you can't pay a call, your other investments get sold to cover it.",
     "Funds lose value at first while fees come out, then rise as their companies grow and get sold. That shape is the <em>J-curve</em>. Venture funds pay you back in years 6 to 10, private equity in years 5 to 8. Most venture funds lose to the stock market; a few win big.",
     "A <em>private credit</em> fund lends money to companies instead of buying them. It pays you back bit by bit over 5 years, starting after 6 months. The returns are steadier and smaller, unless borrowers can't pay.",
   ],
