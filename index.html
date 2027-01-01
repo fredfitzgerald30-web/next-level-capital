@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Long Game</title>
+<meta name="description" content="Forty years of real market history. Pick your investments and try to finish richer than Robo, who only buys the S&amp;P 500.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#0e1a2b">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+
+<!-- what a shared link shows -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="The Long Game">
+<meta property="og:description" content="Forty years of real market history. Pick your investments and try to finish richer than Robo, who only buys the S&amp;P 500.">
+<meta property="og:url" content="https://next-level-capital-rosy.vercel.app/">
+<meta property="og:image" content="https://next-level-capital-rosy.vercel.app/img/share.png?v=2">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- ads: put your AdSense ID between the quotes, like ca-pub-1234567890123456. While it is empty the game has no ads. -->
+<meta name="google-adsense-account" content="">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400..500;1,400..500&display=swap">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<header id="hud" aria-label="Your money"></header>
+<div id="app">
+  <aside id="side" aria-label="Your fund">
+    <div class="brand"><span>The Long <i>Game</i></span><button class="homebtn" data-a="home" aria-label="Home" title="Back to the home screen (your game is saved)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.2 12 3.6l9 7.6M5.6 9.2v11.2h12.8V9.2M9.8 20.4v-6.2h4.4v6.2"/></svg></button></div>
+    <section class="worth" aria-label="Net worth">
+      <div class="lbl">Net worth</div>
+      <div class="big" id="nwV"></div>
+      <div class="note" id="roboNote"></div>
+      <div class="note race" id="raceNote" hidden></div>
+    </section>
+    <div class="racebox" id="raceArt"></div>
+    <section class="clock" aria-label="Time">
+      <div class="ruler" id="ruler" role="img" aria-label="Year 1 of 40"></div>
+      <div class="clock-t"><h1 id="yearTitle">Year 1</h1><span id="dateTxt"></span><span id="clockTxt"></span><span id="pauseBox"></span></div>
+    </section>
+    <section class="wallet" aria-label="Cash">
+      <div><div class="lbl">Cash</div><div class="big" id="cashV"></div></div>
+      <div class="note" id="payNote"></div>
+    </section>
+    <div class="mix" id="mix" role="img"></div>
+    <div class="panels" id="panels"></div>
+    <div class="memo" id="memo" aria-live="polite" hidden></div>
+    <div class="sidefoot"><button data-a="info">About this game</button></div>
+  </aside>
+  <main id="main" aria-label="Investments">
+    <div class="newsbox">
+      <section class="wire" id="wire" aria-label="News" aria-live="polite" hidden></section>
+      <section class="world" id="world" aria-label="Wars and world trouble" hidden></section>
+      <section class="stories" id="stories" aria-label="Stories to watch" hidden></section>
+    </div>
+    <div id="auction"></div>
+    <nav class="jump" id="jump" aria-label="Jump to" hidden></nav>
+    <div id="board"></div>
+  </main>
+</div>
+<div id="ticker" class="ticker" aria-hidden="true"></div>
+<div id="bars"></div>
+<div id="dock"></div>
+<div id="toast" role="status" hidden></div>
+<div id="layer"></div>
+<div id="leaving"></div>
+
+<!-- the order matters: each file uses the ones above it -->
+<script src="js/data.js"></script>
+<script src="js/market.js"></script>
+<script src="js/investments.js"></script>
+<script src="js/companies.js"></script>
+<script src="js/game.js"></script>
+<script src="js/news.js"></script>
+<script src="js/world.js"></script>
+<script src="js/deals.js"></script>
+<script src="js/art.js"></script>
+<script src="js/board.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/phone.js"></script>
+<script src="js/friends.js"></script>
+<script src="js/windows.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/ads.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
