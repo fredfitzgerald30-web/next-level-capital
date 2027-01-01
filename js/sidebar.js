@@ -4,7 +4,7 @@
 // =====================================================================
 // sidebar
 // =====================================================================
-const ALLOC = [["Pocket cash", "#dfe5ec"], ["Savings & CDs", "#8fb1c9"], ["Bonds", "#5a83a6"], ["Index funds", "#c4a46c"], ["Stocks", "#e3c993"], ["Commodities", "#9a8a63"], ["Real estate", "#b97a6a"], ["Crypto", "#7fb0a5"], ["Options", "#a58fc4"], ["Private & alternatives", "#d98f6f"]];
+const ALLOC = [["Pocket cash", "#b9c4d1"], ["Savings & CDs", "#8fb1c9"], ["Bonds", "#5a83a6"], ["Index funds", "#c4a46c"], ["Stocks", "#e3c993"], ["Commodities", "#9a8a63"], ["Real estate", "#b97a6a"], ["Crypto", "#7fb0a5"], ["Options", "#a58fc4"], ["Private & alternatives", "#d98f6f"]];
 function allocation() {
   const v = [G.cash, posValue("SAV") + G.cds.reduce((a, c) => a + cdValue(c), 0), posValue("BOND"), 0, 0, 0, G.props.reduce((a, p) => a + Math.max(0, propValue(p) - p.loan), 0), 0, G.opts.reduce((a, o) => a + o.cost, 0) + sumOf(G.ins, insValue), (G.pvt || []).reduce((a, s) => a + stakeValue(s), 0) + (G.ipo || []).reduce((a, s) => a + listingValue(s), 0) + firmsValue()];
   for (const id in G.pos) { const g = INSTR[id].group; if (id === "SAV" || id === "BOND") continue; v[g === "funds" ? 3 : g === "stocks" ? 4 : g === "crypto" ? 7 : 5] += posValue(id); }
@@ -70,7 +70,8 @@ function renderSide() {
   // one bar for all your money, colored by where it is. The widths slide when you trade
   const v = allocation(), tot = sumOf(v, x => Math.max(0, x)) || 1, mix = $("mix"), say = [];
   if (mix.children.length !== ALLOC.length) mix.innerHTML = ALLOC.map(([, c]) => `<i style="background:${c}"></i>`).join("");
-  ALLOC.forEach(([name], k) => { const part = Math.max(0, v[k]) / tot * 100, el = mix.children[k]; el.style.flexGrow = part.toFixed(2); el.title = `${name}: ${Math.round(part)}%`; if (part >= 0.5) say.push(el.title); });
+  let before = false;   // a thin gap between two colors, and none at either end
+  ALLOC.forEach(([name], k) => { const part = Math.max(0, v[k]) / tot * 100, el = mix.children[k]; el.style.flexGrow = part.toFixed(2); el.classList.toggle("sep", before && part > 0); before = before || part > 0; el.title = `${name}: ${Math.round(part)}%`; if (part >= 0.5) say.push(el.title); });
   mix.setAttribute("aria-label", "Where your money is. " + say.join(", "));
   const t = tip(), memo = $("memo"); memo.hidden = !t; if (t && memo.textContent !== t) memo.textContent = t;
   patch($("panels"), `<div class="p-tabs" role="group" aria-label="Your game">${PANELS.map(([id, name]) => `<button data-a="panel" data-d="${id}" aria-pressed="${ui.panel === id}">${name}</button>`).join("")}</div><div class="p-body" id="panel-${ui.panel}" tabindex="0" role="region" aria-label="${PANELS.find(([id]) => id === ui.panel)[1]}">${PANEL[ui.panel](nw, rv)}</div>`);

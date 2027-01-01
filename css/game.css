@@ -64,9 +64,9 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--brass)
 #pauseBox, #hud { transition: --m .25s linear; }
 .pausebtn[data-a="pause"] { position: relative; border-color: transparent; border-radius: 50%; }
 .pausebtn[data-a="pause"]::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; background: conic-gradient(var(--brass) var(--m), var(--ink-3) 0); mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); }
-.wallet { position: relative; padding: 13px 24px 12px; background: var(--ink-2); }
-#side .wallet .big { font-size: 28px; margin: 4px 0 0; } #side .wallet .big { white-space: nowrap; } #side .wallet .note { position: absolute; top: 0; bottom: 0; right: 24px; padding: inherit; padding-left: 0; padding-right: 0; display: flex; flex-direction: column; justify-content: space-between; text-align: right; white-space: nowrap; } #side .wallet .note b { font-size: 16px; line-height: 1.2; }
-.mix { flex: none; display: flex; height: 10px; background: var(--ink-3); } .mix i { flex: 0 1 0; min-width: 0; box-shadow: inset -1px 0 var(--ink); transition: flex-grow .6s cubic-bezier(.3,.7,.3,1); }
+.wallet { position: relative; flex: none; padding: 13px 24px 15px; background: var(--ink-2); }
+#side .wallet .big { font-size: 28px; margin: 4px 0 0; } #side .wallet .big { white-space: nowrap; } #side .wallet .note { position: absolute; top: 0; bottom: 15px; right: 24px; padding: inherit; padding-left: 0; padding-right: 0; display: flex; flex-direction: column; justify-content: space-between; text-align: right; white-space: nowrap; } #side .wallet .note b { font-size: 16px; line-height: 1.2; }
+.mix { display: flex; height: 4px; margin-top: 11px; border-radius: 2px; overflow: hidden; background: var(--ink-3); } .mix i.sep { box-shadow: inset 2px 0 var(--ink-2); } .mix i { flex: 0 1 0; min-width: 0; transition: flex-grow .6s cubic-bezier(.3,.7,.3,1); }
 /* one page open at a time, scrolling by itself, so nothing around it moves */
 .panels { flex: 1 1 0; min-height: 190px; display: flex; flex-direction: column; }
 .p-tabs { display: flex; justify-content: space-between; gap: 6px; padding: 6px 24px 0; border-bottom: 1px solid var(--ink-3); }
@@ -107,7 +107,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--brass)
 .pc-x { display: flex; justify-content: space-between; font: 400 12px var(--font); color: var(--mist); margin-top: 4px; }
 @media (min-width: 901px) and (max-height: 740px) {   /* a short window: tighter, so the page below still fits */
   .brand { padding: 12px 24px 10px; } .worth { padding-top: 11px; } #side .big { font-size: 32px; } .racebox { padding-top: 9px; } .pc-x { display: none; } .clock { padding: 9px 24px 7px; } .clock-t { margin-top: 5px; }
-  .wallet { padding: 9px 24px; } #side .wallet .big { font-size: 25px; } .panels { min-height: 112px; } .p-tabs { padding-top: 2px; } .sidefoot { padding: 7px 24px 8px; }
+  .wallet { padding: 9px 24px 11px; } .mix { margin-top: 8px; } #side .wallet .note { bottom: 12px; } #side .wallet .big { font-size: 25px; } .panels { min-height: 112px; } .p-tabs { padding-top: 2px; } .sidefoot { padding: 7px 24px 8px; }
 }
 
 /* ---------- the board ---------- */
@@ -613,7 +613,7 @@ svg.spk.grow { animation: grow .8s cubic-bezier(.3,.7,.3,1) both; }
 
   #main { padding: 10px 8px calc(var(--dock) + 90px); min-height: calc(100vh - 90px); }
   body:not([data-tab="now"]) #main > .newsbox, body:not([data-tab="you"]) #side, body[data-tab="you"] #main, .ticker { display: none; }
-  .worth, .clock, .wallet { display: none; }   /* these are already at the top of the screen */
+  .worth, .clock, .wallet > :not(.mix) { display: none !important; } .wallet { padding: 0 16px 14px; background: none; } .mix { height: 5px; margin: 0; }   /* these are already at the top of the screen */
   #hud .ruler { height: 12px; gap: 1.5px; } #hud .ruler i { height: 7px; } #hud .ruler i:nth-child(10n) { height: 12px; }
   body[data-tab="you"] #app { background: var(--ink); min-height: calc(100vh - 90px); align-items: start; } #side { padding-bottom: calc(var(--dock) + 60px); }
   .brand { padding: 14px 16px; } .racebox { padding: 14px 16px 16px; } .panels { display: block; flex: none; min-height: 0; } .p-tabs { padding: 4px 16px 0; } .p-tabs button { min-height: 46px; flex: 1; font-size: 15px; } .p-body { overflow: visible; padding: 10px 16px; font-size: 15px; } .memo { padding: 11px 16px; } .sidefoot { padding: 0 16px; } .sidefoot button { min-height: 44px; font-size: 14px; }
